@@ -5,10 +5,35 @@
   "comment": "COMMENT",
   "dependencies": [
     {
+      "name": "unicode",
+      "status": "Pending",
+      "owner": "",
+      "dependencies": [
+        {
+          "name": "arrow",
+          "status": "Actionable",
+          "owner": "",
+          "comment": "▲ ▼ ◄ ►",
+          "dependencies": [
+          ]
+        }
+        ,
+        {
+          "name": "table",
+          "status": "Actionable",
+          "owner": "",
+          "comment": "╭─┬─╮",
+          "dependencies": [
+          ]
+        }
+      ]
+    }
+    ,
+    {
       "name": "割草机",
       "status": "Actionable",
       "owner": "爸爸",
-      "comment": "在中午之前试用割草机，但不要太早，以免吵醒那些想睡个懒觉的邻居。",
+      "comment": "中午试用割草机，不要太早，以免吵醒想睡个懒觉的邻居。",
       "dependencies": [
       ]
     }

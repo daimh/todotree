@@ -1,7 +1,7 @@
 use getopts::{Matches, Options};
 use std::collections::BTreeMap;
 use std::env;
-use std::fs::{OpenOptions, read_to_string};
+use std::fs::read_to_string;
 use std::io::{self, ErrorKind, Write};
 use std::thread;
 use std::time::Duration;
@@ -21,7 +21,7 @@ fn main() -> Result<(), TodoError> {
     opts.optflag(
         "E",
         "example",
-        "Create a sample todotree.md in the current directory.",
+        "Print a sample input file to stdout, then exit.",
     );
     opts.optflag("M", "hide-comment", "Hide comment column.");
     opts.optflag("O", "hide-owner", "Hide owner column.");
@@ -49,6 +49,12 @@ fn main() -> Result<(), TodoError> {
         "format",
         "Output format: term | md | html | json (default: term).",
         "FORMAT",
+    );
+    opts.optopt(
+        "w",
+        "max-width",
+        "Set maximum table width (default: 0, terminal width).",
+        "N",
     );
     opts.optmulti(
         "o",
@@ -98,7 +104,6 @@ fn main() -> Result<(), TodoError> {
         return Ok(());
     }
     if matches.opt_present("example") {
-        let path = "todotree.md"; // file path
         let content = "\
 # lawn
 - @ Avery
@@ -123,12 +128,8 @@ fn main() -> Result<(), TodoError> {
 # arrow
 - % ▲ ▼ ◄ ►
 ";
-        let mut file = OpenOptions::new()
-            .write(true)
-            .create_new(true) // <-- fail if the file exists
-            .open(path)?;
-        file.write_all(content.as_bytes())?;
-        println!("Created todotree.md");
+        print!("{content}");
+        return Ok(());
     }
     let mut inputs = matches.opt_strs("input");
     if inputs.is_empty() {
@@ -215,6 +216,10 @@ fn print_tree(
         io::stdout().flush()?;
     }
     let format = matches.opt_str("format").unwrap_or_default();
+    let max_width: usize = match matches.opt_str("max-width") {
+        Some(x) => x.parse()?,
+        None => 0,
+    };
     let depth: i32 = match matches.opt_str("depth") {
         Some(x) => x.parse()?,
         None => 0,
@@ -227,7 +232,7 @@ fn print_tree(
         inputs,
         owners,
         targets,
-        0,
+        max_width,
         &format,
         matches.opt_present("hide-done"),
         depth,

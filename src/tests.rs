@@ -14,7 +14,7 @@ fn examples() {
         let f4 = vec!["term", "json", "html", "md"];
         let f2 = vec!["term", "html"];
         for idx in 0..5 {
-            let (hide, depth, outdir, reverse, formats) = match idx {
+            let (hide_done, depth, outdir, reverse, formats) = match idx {
                 0 => (false, 0, "examples/output/", false, &f4),
                 1 => (true, 0, "examples/hide/", false, &f4),
                 2 => (false, 2, "examples/depth-pos2/", false, &f4),
@@ -29,7 +29,7 @@ fn examples() {
                     &mut Vec::<String>::new(),
                     80,
                     format,
-                    hide,
+                    hide_done,
                     depth,
                     "\n",
                     false,
@@ -61,12 +61,15 @@ fn examples() {
                 };
                 assert!(
                     standard == output,
-                    "ERR-904: md: {}, outdir: '{}', format: {}, hide: {}, depth: {}",
+                    "ERR-904: md: {}, outdir: '{}', format: {}, hide_done: {}, \
+                    depth: {}\n{}\n=========\n{}",
                     &md,
                     outdir,
                     format,
-                    hide,
+                    hide_done,
                     depth,
+                    standard,
+                    output,
                 );
             }
         }
