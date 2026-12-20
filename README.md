@@ -76,21 +76,25 @@ todotree -o term -i name-only.md > name-only.term && cat name-only.term
 todotree -r
 ```
 
-- add the Jira link and subject under each `# KEY-123` heading, print the result and exit
+- add the Jira/GitHub link and title under each `# KEY-123` or `# owner/repo#123` heading, print the result and exit
 ```
-todotree --jira-example > jira.json   # then edit it
-todotree --jira jira.json > annotated.md
+todotree --annotate-example > annotate.json   # then edit it
+todotree --annotate annotate.json > annotated.md
 ```
-`jira.json` maps a Jira project key to its instance, and `"*"` is the fallback:
+`annotate.json` maps a Jira project key, GitHub `"owner/repo"`, or `"owner"` to an instance object with `"type"` (`"jira"` or `"github"`) and `"url"`:
 ```json
 {
-  "ABC": {"url": "https://jira.a.example.com", "token": "JIRA_TOKEN_A"},
-  "XYZ": {"url": "https://example.atlassian.net", "token": "JIRA_TOKEN_X",
-          "email": "me@example.com"},
-  "*":   {"url": "https://jira.c.example.com"}
+  "ABC":          {"type": "jira", "url": "https://jira.a.example.com",
+                   "token": "JIRA_TOKEN_A"},
+  "XYZ":          {"type": "jira", "url": "https://example.atlassian.net",
+                   "token": "JIRA_TOKEN_X", "email": "me@example.com"},
+  "myorg/myrepo": {"type": "github", "url": "https://api.github.com",
+                   "token": "GITHUB_TOKEN"},
+  "myorg":        {"type": "github", "url": "https://github.example.com/api/v3",
+                   "token": "GHE_TOKEN"}
 }
 ```
-`token` is the token itself or the name of an environment variable holding it, and without one no credentials are sent. With `email` (Atlassian Cloud) basic auth `email:token` is used, otherwise a bearer token. Use `--jira-skiptls jira.json` instead of `--jira` to skip TLS verification, e.g. for an internal CA.
+`token` is the token itself or the name of an environment variable holding it, and without one no credentials are sent. For Jira with `email` (Atlassian Cloud) basic auth `email:token` is used, otherwise a bearer token. GitHub always uses a bearer token when present. Use `--annotate-skiptls annotate.json` instead of `--annotate` to skip TLS verification, e.g. for an internal CA.
 
 - other formats
 ```

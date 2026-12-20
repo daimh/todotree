@@ -2,7 +2,7 @@ use getopts::Fail;
 use std::fmt;
 use std::io;
 use std::num::ParseIntError;
-pub mod jira;
+pub mod annotate;
 mod todo;
 pub mod tree;
 static ROOT: &str = "/";

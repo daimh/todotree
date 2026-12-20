@@ -7,7 +7,7 @@ use std::thread;
 use std::time::Duration;
 mod todotree;
 use inotify::{Inotify, WatchMask};
-use todotree::{TodoError, jira, jira::Jira, tree::Tree};
+use todotree::{TodoError, annotate, annotate::Annotator, tree::Tree};
 
 fn main() -> Result<(), TodoError> {
     let args: Vec<String> = env::args().collect();
@@ -72,22 +72,23 @@ fn main() -> Result<(), TodoError> {
     );
     opts.optopt(
         "",
-        "jira",
-        "Print the input with each '# KEY-123' heading annotated with its \
-                        Jira link and subject, using the instances in the \
-                        JSON config FILE, then exit.",
+        "annotate",
+        "Print the input with each '# KEY-123' (Jira) and '# owner/repo#123' \
+                        (GitHub) heading annotated with its link and title, \
+                        using the instances in the JSON config FILE, then \
+                        exit.",
         "FILE",
     );
     opts.optflag(
         "",
-        "jira-example",
-        "Print a sample config for --jira and exit.",
+        "annotate-example",
+        "Print a sample config for --annotate and exit.",
     );
     opts.optopt(
         "",
-        "jira-skiptls",
-        "Same as --jira, but skip TLS certificate verification, e.g. for an \
-                        internal CA.",
+        "annotate-skiptls",
+        "Same as --annotate, but skip TLS certificate verification, e.g. for \
+                        an internal CA.",
         "FILE",
     );
     opts.optflag("h", "help", "Show this help and exit.");
@@ -99,8 +100,8 @@ fn main() -> Result<(), TodoError> {
     if matches.opt_present("help") {
         return print_usage(&opts);
     }
-    if matches.opt_present("jira-example") {
-        print!("{}", jira::EXAMPLE);
+    if matches.opt_present("annotate-example") {
+        print!("{}", annotate::EXAMPLE);
         return Ok(());
     }
     if matches.opt_present("example") {
@@ -148,23 +149,27 @@ fn main() -> Result<(), TodoError> {
     } else {
         &matches.free
     };
-    let jira_path =
-        match (matches.opt_str("jira"), matches.opt_str("jira-skiptls")) {
-            (Some(_), Some(_)) => {
-                return Err(TodoError::Input(
-                    "--jira and --jira-skiptls are mutually exclusive"
-                        .to_string(),
-                ));
-            }
-            (Some(path), None) => Some((path, false)),
-            (None, Some(path)) => Some((path, true)),
-            (None, None) => None,
-        };
-    if let Some((path, skiptls)) = jira_path {
-        let jira = Jira::new(&path, skiptls)?;
+    let annotate_path = match (
+        matches.opt_str("annotate"),
+        matches.opt_str("annotate-skiptls"),
+    ) {
+        (Some(_), Some(_)) => {
+            return Err(TodoError::Input(
+                "--annotate and --annotate-skiptls are mutually exclusive"
+                    .to_string(),
+            ));
+        }
+        (Some(path), None) => Some((path, false)),
+        (None, Some(path)) => Some((path, true)),
+        (None, None) => None,
+    };
+    if let Some((path, skiptls)) = annotate_path {
+        let annotator = Annotator::new(&path, skiptls)?;
         let mut out = io::stdout().lock();
         for mdfile in &inputs {
-            out.write_all(jira.annotate(&read_to_string(mdfile)?)?.as_bytes())?;
+            out.write_all(
+                annotator.annotate(&read_to_string(mdfile)?)?.as_bytes(),
+            )?;
         }
         return Ok(());
     }
@@ -282,14 +287,17 @@ Examples:
     todotree -i todotree.md
     todotree -i todotree.md lawn
     todotree -A -i minimalist.md
-    todotree --jira-example > jira.json
-    todotree --jira jira.json
+    todotree --annotate-example > annotate.json
+    todotree --annotate annotate.json
 
-Jira config (--jira):
-A JSON object mapping a Jira project key to its instance; \"*\" is the
-fallback. \"token\" is the token itself or the name of an environment
-variable holding it; add \"email\" for Atlassian Cloud (basic auth), else a
-bearer token is sent. See --jira-example.
+Annotate config (--annotate):
+A JSON object mapping a Jira project key, GitHub \"owner/repo\", or \"owner\"
+to an instance object with \"type\" (\"jira\" or \"github\") and \"url\"
+(e.g. https://jira.a.example.com, https://api.github.com, or
+https://github.example.com/api/v3). \"token\" is the token itself or the name
+of an environment variable holding it; without one no credentials are sent.
+For Jira with \"email\" (Atlassian Cloud) basic auth is used, else a bearer
+token. GitHub always uses a bearer token. See --annotate-example.
 "
         )
     );
