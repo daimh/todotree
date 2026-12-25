@@ -171,6 +171,7 @@ impl Tree {
             }
         }
         tree.check_todos_in_dep_only(auto_add, &mut dict)?;
+        Self::check_dependency_loops(&dict, targets)?;
         let mut path: BTreeSet<String> = BTreeSet::new();
         let mut visited: BTreeSet<String> = BTreeSet::new();
         tree.root.borrow_mut().build_tree(
@@ -195,6 +196,53 @@ impl Tree {
             }
         }
         Ok(tree)
+    }
+
+    /// Check the selected dependency graph before depth or owner filtering.
+    /// Without explicit targets, also visit components with no root.
+    fn check_dependency_loops(
+        dict: &BTreeMap<String, Rc<RefCell<Todo>>>,
+        targets: &[String],
+    ) -> Result<(), TodoError> {
+        fn visit(
+            name: &str,
+            dict: &BTreeMap<String, Rc<RefCell<Todo>>>,
+            path: &mut BTreeSet<String>,
+            checked: &mut BTreeSet<String>,
+        ) -> Result<(), TodoError> {
+            if checked.contains(name) {
+                return Ok(());
+            }
+            // Missing tasks are reported by build_tree, as before.
+            let Some(todo) = dict.get(name) else {
+                return Ok(());
+            };
+            if !path.insert(name.to_string()) {
+                return Err(TodoError::Input(format!(
+                    "ERR-002: TODOs '{:?}' has a dependency loop",
+                    path
+                )));
+            }
+            for dep in &todo.borrow().dependencies {
+                visit(&dep.replace("~", ""), dict, path, checked)?;
+            }
+            path.remove(name);
+            checked.insert(name.to_string());
+            Ok(())
+        }
+
+        let mut path = BTreeSet::new();
+        let mut checked = BTreeSet::new();
+        if targets.is_empty() {
+            for name in dict.keys() {
+                visit(name, dict, &mut path, &mut checked)?;
+            }
+        } else {
+            for name in targets {
+                visit(&name.replace("~", ""), dict, &mut path, &mut checked)?;
+            }
+        }
+        Ok(())
     }
 
     /// escape markdown string
